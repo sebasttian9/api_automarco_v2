@@ -12,7 +12,8 @@ import {
   getInfoTR,
   getVolumetriaWms,
   getAllRecetas,
-  getImagenesProductos
+  getImagenesProductos,
+  obtenerDescuentoPorSucursal
 } from "../models/productsModel.js";
 
 import prepareHateoas from "../helpers/hateoas.js";
@@ -273,10 +274,50 @@ const insertarPedidosRepSolController = async (req, res) => {
     }
 };
 
+// Sucursal por defecto cuando el cliente no envia la de la empresa del producto.
+// Si el cliente no tiene esa sucursal en la empresa, obtenerDescuentoPorSucursal
+// no encuentra fila y el descuento queda en 0 (precio de lista).
+const SUCURSAL_POR_DEFECTO = "0";
+
+// Parametro de query con la sucursal (cli_sec) del cliente en cada empresa.
+// FRENOS es Gabtec: usa la misma sucursal, pero la columna de descuento cli_dcto2.
+const PARAM_SUCURSAL_POR_EMPRESA = {
+  AUTOMARCO: "automarco",
+  AUTOTEC: "autotec",
+  GABTEC: "gabtec",
+  FRENOS: "gabtec",
+  HD: "hd",
+};
+
+// Agrega descuento y precio_final (campos sueltos, igual que /products) al
+// producto devuelto por /buscar-prod. El cli_sec se usa tal cual: el ERP trata
+// "a" y "A" como sucursales distintas.
+const aplicarDescuentoBuscarProd = async (producto, rut, query) => {
+  const param = PARAM_SUCURSAL_POR_EMPRESA[producto.empresa];
+  const enviada = param ? query[param] : undefined;
+  const cli_sec = typeof enviada === "string" && enviada.trim() !== ""
+    ? enviada.trim()
+    : SUCURSAL_POR_DEFECTO;
+
+  const esFrenos = producto.empresa === "FRENOS";
+  const empresaDescuento = esFrenos ? "GABTEC" : producto.empresa;
+
+  const descuento = Number(await obtenerDescuentoPorSucursal(empresaDescuento, rut, cli_sec, esFrenos)) || 0;
+  const precioBase = Number(producto.prod_precio);
+
+  producto.sucursal = cli_sec;
+  producto.descuento = descuento;
+  producto.precio_final = descuento > 0
+    ? Math.round(precioBase - (precioBase * (descuento / 100)))
+    : precioBase;
+};
+
 // Portado desde producción (v1): ficha de un producto por SKU + sus equivalencias OEM.
 // Solo busca en las empresas donde el cliente tiene permiso: si el SKU existe
 // únicamente en empresas sin permiso, responde 404 igual que si no existiera
 // (mismo criterio que /products, que omite esas empresas).
+// Aplica el descuento del cliente segun la sucursal de la empresa del producto
+// (query ?automarco=&autotec=&gabtec=&hd=; si no viene, usa la sucursal "0").
 const getProductbyIdController = async (req, res) => {
   try {
     const { id } = req.params;
@@ -295,6 +336,7 @@ const getProductbyIdController = async (req, res) => {
 
     if (productsImg.length > 0) {
       productsImg[0].oem = oem.length > 0 ? oem : [];
+      await aplicarDescuentoBuscarProd(productsImg[0], req.user && req.user.rut, req.query);
     }
 
     if (productsImg.length > 0) {

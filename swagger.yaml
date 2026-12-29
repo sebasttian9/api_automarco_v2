@@ -845,6 +845,15 @@ paths:
         Solo considera las empresas en las que el cliente tiene permiso. Si el SKU
         existe únicamente en empresas sin permiso, responde `404`, igual que si no
         existiera (mismo criterio que `/products`).
+
+        Agrega `descuento` y `precio_final` según la sucursal del cliente (RUT del
+        token) en la empresa donde se encontró el producto. Cada parámetro de query
+        es el `cli_sec` del cliente en esa empresa; se recomienda enviar todos, ya
+        que el SKU se resuelve en una sola empresa. Si no se envía la sucursal de esa
+        empresa se usa la sucursal `0`; si el cliente no la tiene, `descuento` es 0 y
+        `precio_final` es el precio de lista. La sucursal distingue mayúsculas
+        (`a` y `A` son distintas). Para Gabtec Frenos se usa el parámetro `gabtec`
+        con el descuento de frenos (`cli_dcto2`).
       tags:
         - Productos
       parameters:
@@ -853,9 +862,32 @@ paths:
           required: true
           schema: { type: string }
           example: "72204-9"
+        - in: query
+          name: automarco
+          required: false
+          schema: { type: string }
+          description: Sucursal del cliente en Automarco (por defecto `0`).
+        - in: query
+          name: autotec
+          required: false
+          schema: { type: string }
+          description: Sucursal del cliente en Autotec (por defecto `0`).
+        - in: query
+          name: gabtec
+          required: false
+          schema: { type: string }
+          description: Sucursal del cliente en Gabtec, también para Frenos (por defecto `0`).
+        - in: query
+          name: hd
+          required: false
+          schema: { type: string }
+          description: Sucursal del cliente en HD (por defecto `0`).
       responses:
         '200':
-          description: Producto encontrado.
+          description: |
+            Producto encontrado. Además de los campos del producto y `oem`, incluye
+            `empresa`, `sucursal` (la usada para el cálculo), `descuento` (%) y
+            `precio_final` (precio de lista con el descuento aplicado, redondeado).
         '404':
           description: Producto no encontrado (o solo existe en empresas sin permiso para el cliente).
         '401':
