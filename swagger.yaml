@@ -3,7 +3,7 @@ info:
   title: API Gestion de productos automarco e inyeccion de pedidos (v2)
   version: 2.0.0
   description: |
-    Documentación unificada de la API — versión v2 en pruebas previas a reemplazar v1.
+    Documentación unificada de la API — versión v2.
 
     **Rate limiting:** por cliente (rut del token), 100 solicitudes/minuto para
     endpoints de lectura y 20 solicitudes/minuto para los de escritura
