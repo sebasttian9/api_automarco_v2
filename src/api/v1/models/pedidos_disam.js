@@ -2,10 +2,10 @@
 // Mercado Libre / Daito ("Disam"). A diferencia de insertarPedidosRepSolController
 // (productsModel.js), acá NO hay un cliente real detrás de cada pedido: todas las
 // órdenes de un mismo canal (Mercado Libre) se registran contra una cuenta fija
-// por empresa, por eso el RUT va hardcodeado a propósito (no es el mismo bug que
-// se corrigió en el flujo de pedidos normal). Confirmar con el equipo si estos
-// RUTs (76073217 / 76967772) siguen siendo las cuentas correctas antes de usar
-// esto en producción.
+// (RUT 76967772, sucursal 0), por eso el RUT va hardcodeado a propósito (no es el
+// mismo bug que se corrigió en el flujo de pedidos normal). Ese mismo RUT se usa en
+// la cabecera del pedido y en el descuento de todas las empresas (antes era
+// 76073217; cambiado 2026-12-31).
 import connection from "../../../../config/bdPedidosApi.js";
 
 const obtenerEmpresa = async (prod_id) => {
@@ -57,7 +57,7 @@ const obtenerDescuentoEmpresa = async (prod_id, empresa) => {
 
     if (empresa.toUpperCase() == "GABTEC") {
       const [descCliente] = await connection.execute(
-        `SELECT cli_descuento FROM gabteccl_sitbdd1978.tbl_clientes WHERE cli_rut like '%76073217%'
+        `SELECT cli_descuento FROM gabteccl_sitbdd1978.tbl_clientes WHERE cli_rut like '%76967772%'
           order by cli_descuento desc LIMIT 1;`
       );
       descuento_cliente = descCliente[0]?.cli_descuento || 0;
@@ -72,7 +72,7 @@ const obtenerDescuentoEmpresa = async (prod_id, empresa) => {
 
     if (empresa.toUpperCase() == "FRENOS") {
       const [descCliente] = await connection.execute(
-        `SELECT cli_dcto2 FROM gabteccl_sitbdd1978.tbl_clientes WHERE cli_rut like '%76073217%'
+        `SELECT cli_dcto2 FROM gabteccl_sitbdd1978.tbl_clientes WHERE cli_rut like '%76967772%'
           order by cli_descuento desc LIMIT 1;`
       );
       descuento_cliente = descCliente[0]?.cli_dcto2 || 0;
@@ -87,7 +87,7 @@ const obtenerDescuentoEmpresa = async (prod_id, empresa) => {
 
     if (empresa.toUpperCase() == "AUTOMARCO") {
       const [descCliente] = await connection.execute(
-        `SELECT cli_descuento FROM automarc_automarco.tbl_clientes WHERE cli_rut like '%76073217%'
+        `SELECT cli_descuento FROM automarc_automarco.tbl_clientes WHERE cli_rut like '%76967772%'
           order by cli_descuento desc LIMIT 1;`
       );
       descuento_cliente = descCliente[0]?.cli_descuento || 0;
@@ -102,7 +102,7 @@ const obtenerDescuentoEmpresa = async (prod_id, empresa) => {
 
     if (empresa.toUpperCase() == "HD") {
       const [descCliente] = await connection.execute(
-        `SELECT cli_descuento FROM autohd_automarcohd.tbl_clientes WHERE cli_rut like '%76073217%'
+        `SELECT cli_descuento FROM autohd_automarcohd.tbl_clientes WHERE cli_rut like '%76967772%'
           order by cli_descuento desc LIMIT 1;`
       );
       descuento_cliente = descCliente[0]?.cli_descuento || 0;
@@ -212,7 +212,7 @@ const insertPedido = async (empresa, pedcorint, productos, nota_ml, etiqueta_zpl
 
     // RUT/sucursal fijos: cuenta de la integración Mercado Libre/Daito, no un cliente real (ver nota al inicio del archivo).
     await connection.execute(
-      `INSERT INTO ${emp} (PEDVENRUT, PEDVENSEC, PEDCORINT, PEDFCH, PEDEST, PEDCLIRUT, PEDCLISEC) VALUES ( ? ,0, ? ,now(),0,76073217,0);`,
+      `INSERT INTO ${emp} (PEDVENRUT, PEDVENSEC, PEDCORINT, PEDFCH, PEDEST, PEDCLIRUT, PEDCLISEC) VALUES ( ? ,0, ? ,now(),0,76967772,0);`,
       [pedvenrut, pedcorint]
     );
 
