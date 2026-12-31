@@ -73,7 +73,7 @@ const obtenerDescuentoEmpresa = async (prod_id, empresa) => {
     if (empresa.toUpperCase() == "FRENOS") {
       const [descCliente] = await connection.execute(
         `SELECT cli_dcto2 FROM gabteccl_sitbdd1978.tbl_clientes WHERE cli_rut like '%76967772%'
-          order by cli_descuento desc LIMIT 1;`
+          order by cli_dcto2 desc LIMIT 1;`
       );
       descuento_cliente = descCliente[0]?.cli_dcto2 || 0;
 
@@ -132,12 +132,11 @@ const validarPedidoEmpresa = async (productos) => {
       const empresa = await obtenerEmpresa(v.codigo);
       const descuento = await obtenerDescuentoEmpresa(v.codigo, empresa[0].empresa);
 
-      if (descuento == 0) {
-        v.precio = empresa[0].prod_precio;
-      } else {
-        const factor = descuento / 100;
-        v.precio = empresa[0].prod_precio - (empresa[0].prod_precio * factor);
-      }
+      // Precio unitario redondeado a pesos enteros (mismo criterio que /products).
+      const precioLista = Number(empresa[0].prod_precio);
+      v.precio = descuento == 0
+        ? Math.round(precioLista)
+        : Math.round(precioLista - (precioLista * (descuento / 100)));
 
       const multiplo = empresa[0].multiplo || 1;
       if (multiplo === 1) {
@@ -242,7 +241,8 @@ const limpiarEmpresa = (productos) => {
 const obtenerTotal = (productos) => {
   let total = 0;
   productos.forEach((v) => { total += v.precio * v.cantidad; });
-  return total;
+  // v.precio ya viene en pesos enteros; el redondeo protege de residuos de punto flotante.
+  return Math.round(total);
 };
 
 export {
